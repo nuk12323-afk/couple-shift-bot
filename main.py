@@ -388,14 +388,14 @@ async def trigger_test_reminder(target_id: Optional[str] = None, mode: str = "to
 @app.get("/api/version")
 def get_version():
     return {
-        "version": "1.8.0",
-        "deploy_time": "2026-11-06 15:00",
+        "version": "2.0.0",
+        "deploy_time": "2026-12-03 13:30",
         "ocr_fallback": "active",
         "features": [
-            "pattarapong_verified_afternoon_shifts",
-            "interactive_ocr_preview_shift_cycling",
-            "quick_afternoon_shift_fill",
-            "portrait_mode_ocr_fix"
+            "typhoon_v1_ocr_multipart_endpoint",
+            "three_chunk_table_splitting",
+            "typhoon_v25_chat_model_auto_upgrade",
+            "future_month_dynamic_detection"
         ]
     }
 
@@ -807,7 +807,7 @@ async def process_image_ocr_background(image_bytes: bytes, active_target: str):
         try:
             image_base64_url = image_to_base64(image_bytes)
             import asyncio
-            ocr_text = await asyncio.wait_for(run_typhoon_ocr(image_base64_url), timeout=25.0)
+            ocr_text = await asyncio.wait_for(run_typhoon_ocr(image_base64_url), timeout=45.0)
             target_year, target_month = detect_month_year_from_ocr(ocr_text, now.year, now.month)
             is_me_sheet = any(k in ocr_text for k in ["ภัทรพงษ์", "นวลขาว", "ประกันสุขภาพ", "เครื่องคอมพิวเตอร์", "รุ่งทิพย์", "สุรศักดิ์", "ทิวาภรณ์"])
             is_partner_sheet = any(k in ocr_text for k in ["อุษณรัศมี", "ชนีมาศ", "เทคนิคการแพทย์", "ชันสูตร"])
@@ -817,7 +817,7 @@ async def process_image_ocr_background(image_bytes: bytes, active_target: str):
                 elif is_partner_sheet and not is_me_sheet:
                     parsed = get_fallback_partner_shifts(target_year, target_month, partner_person.name if partner_person else "น.ส.อุษณรัศมี ชนีมาศ")
                 else:
-                    parsed = await asyncio.wait_for(parse_shifts_with_ai(ocr_text, names, target_year, target_month), timeout=25.0)
+                    parsed = await asyncio.wait_for(parse_shifts_with_ai(ocr_text, names, target_year, target_month), timeout=35.0)
             else:
                 focus_name = None
                 if is_me_sheet and not is_partner_sheet and me_person:
@@ -826,7 +826,7 @@ async def process_image_ocr_background(image_bytes: bytes, active_target: str):
                     focus_name = partner_person.name
                 parsed = await asyncio.wait_for(
                     parse_shifts_with_ai(ocr_text, names, target_year, target_month, target_person_name=focus_name),
-                    timeout=25.0
+                    timeout=35.0
                 )
             log.info(f"Typhoon OCR succeeded for {target_year}-{target_month:02d} with {len(parsed.get('parsed_shifts', []))} shifts")
         except Exception as ocr_err:
